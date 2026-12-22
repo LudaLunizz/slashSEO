@@ -5,15 +5,22 @@ commands; the [README](README.md) says what slashSEO does.
 
 ## Setup
 
-TODO(secure-tree): table of the main paths and what they are, plus what is needed to build.
+| Path | What it is |
+|---|---|
+| `skill/seo/SKILL.md` | the skill instructions Claude follows |
+| `skill/seo/report-template.html` | the dark A4 report layout |
+
+Nothing to build. To try a change, symlink `skill/seo` into a skills folder and run `/seo` on a site you own.
 
 ## Before you open a pull request
 
-These are what CI runs (`.github/workflows/`):
+There is no CI yet (no code, only text). Check by hand:
 
 ```sh
-TODO(secure-tree): the exact CI commands
+mkpdf skill/seo/report-template.html /tmp/check.pdf   # or: weasyprint skill/seo/report-template.html /tmp/check.pdf
 ```
+
+The template must render as dark A4 pages, and the `SKILL.md` front matter must keep `name` and `description`.
 
 ## Conventions
 
