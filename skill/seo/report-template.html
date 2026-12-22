@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>SEO / GEO / AEO audit: DOMAIN</title>
+<!-- slashSEO report template. Fill in the UPPERCASE placeholders, repeat rows as needed, delete what does not apply.
+     Dark A4 page; render with mkpdf, weasyprint or chromium headless. -->
+<style>
+html { color: #f2f2f2; }
+@page { background: #000; size: A4; margin: 15mm 15mm;
+  @bottom-left { content: "slashSEO audit · DOMAIN · DATE"; font-size: 8pt; color: #c9c9c9; }
+  @bottom-right { content: counter(page) " / " counter(pages); font-size: 8pt; color: #c9c9c9; } }
+body { background: #000; font-family: "Ubuntu", "DejaVu Sans", sans-serif; font-size: 10pt; color: #f1f1f2; line-height: 1.4; }
+h1 { font-size: 19pt; margin: 0 0 2pt; color: #e95420; }
+.sub { color: #d1d1d1; margin-bottom: 12pt; }
+h2 { font-size: 12.5pt; color: #e95420; border-bottom: 1.5px solid #e95420; padding-bottom: 2pt; margin-top: 14pt; break-after: avoid; }
+h3 { font-size: 10.5pt; margin: 10pt 0 2pt; break-after: avoid; }
+code { font-family: "Ubuntu Mono", "DejaVu Sans Mono", monospace; background: #232323; padding: 0 3px; font-size: 9.5pt; }
+.box { background: #371100; border: 1px solid #963c16; padding: 8pt 10pt; }
+table { border-collapse: collapse; width: 100%; margin: 4pt 0; }
+td, th { border: 1px solid #424242; padding: 3.5pt 6pt; vertical-align: top; text-align: left; }
+th { background: #202020; }
+tr { break-inside: avoid; }
+td.good, td.hi { background: #14532d; color: #ffffff; }
+td.work, td.mid { background: #713f12; color: #ffffff; }
+td.missing, td.lo { background: #7f1d1d; color: #ffffff; }
+li { margin-bottom: 2pt; }
+p { margin: 5pt 0; }
+</style></head><body>
+
+<h1>SEO / GEO / AEO audit: DOMAIN</h1>
+<div class="sub">QUICK or FULL audit · DATE · N pages audited (cap CAP)</div>
+
+<div class="box"><b>In short:</b> 3-5 sentences on this site: what is strong, the most urgent problem, the best opportunity.</div>
+
+<h2>Scores</h2>
+<table>
+<tr><th>Axis</th><th>Score</th><th>Key point</th></tr>
+<tr><td>SEO</td><td class="mid">6/10</td><td>ONE LINE</td></tr>
+<tr><td>GEO</td><td class="lo">4/10</td><td>ONE LINE</td></tr>
+<tr><td>AEO</td><td class="hi">8/10</td><td>ONE LINE</td></tr>
+</table>
+
+<h2>Fix first</h2>
+<table>
+<tr><th>Priority</th><th>Issue</th><th>Axis</th><th>Effort</th><th>Impact</th></tr>
+<tr><td class="missing">Critical</td><td>WHAT, WHERE, HOW TO FIX</td><td>SEO</td><td>Low</td><td>High</td></tr>
+<tr><td class="work">High</td><td>...</td><td>GEO</td><td>Medium</td><td>High</td></tr>
+<tr><td class="good">Quick win</td><td>...</td><td>AEO</td><td>Low</td><td>Medium</td></tr>
+</table>
+
+<h2>Pages audited</h2>
+<table>
+<tr><th>URL</th><th>Type</th><th>Notes</th></tr>
+<tr><td><code>/</code></td><td>Home</td><td>...</td></tr>
+</table>
+<p>Not audited (cap reached or skipped): LIST OR "none".</p>
+
+<h2>SEO</h2>
+<table>
+<tr><th>Check</th><th>Finding (page, quoted text)</th><th>Status</th></tr>
+<tr><td>Title</td><td>...</td><td class="good">Good</td></tr>
+<tr><td>Meta description</td><td>...</td><td class="work">Needs work</td></tr>
+<tr><td>Structured data</td><td>...</td><td class="missing">Missing</td></tr>
+</table>
+
+<h2>GEO</h2>
+<table>
+<tr><th>Check</th><th>Finding</th><th>Status</th></tr>
+<tr><td>Authors / About</td><td>...</td><td class="good">Good</td></tr>
+</table>
+
+<h2>AEO</h2>
+<table>
+<tr><th>Check</th><th>Finding</th><th>Status</th></tr>
+<tr><td>Question headings</td><td>...</td><td class="work">Needs work</td></tr>
+</table>
+
+<h2>What works</h2>
+<ul><li>STRENGTH, with the page where it was seen.</li></ul>
+
+<h2>Not checked</h2>
+<p>Things HTML alone cannot show (speed, Core Web Vitals, JavaScript-only content, backlinks) and the tool to check each.</p>
+</body></html>
