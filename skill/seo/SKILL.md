@@ -57,7 +57,7 @@ Score SEO, GEO and AEO 1-10: 1-3 serious problems, 4-5 below par, 6-7 decent wit
 
 ## 5. Report
 
-1. Copy `report-template.html` (next to this file) to `seo-audits/<domain>-<YYYY-MM-DD>.html` in the current working directory, and fill it in. Keep its styles. Status cells use the classes `good`, `work`, `missing`; score cells use `hi` (8-10), `mid` (5-7), `lo` (1-4). Always write the status word too: some renderers (mkpdf) do not colour cells.
+1. Copy `report-template.html` (next to this file) to `seo-audits/<domain>-<YYYY-MM-DD>.html` in the current working directory, and fill it in. Keep its styles and the column widths on the first row (mkpdf needs a width on every header cell, else all columns are equal). Status cells use the classes `good`, `work`, `missing`; score cells use `hi` (8-10), `mid` (5-7), `lo` (1-4). Always write the status word too: some renderers (mkpdf) do not colour cells.
 2. Render the PDF next to it:
    - If `mkpdf` is on PATH: `mkpdf IN.html OUT.pdf`.
    - Otherwise use an HTML-to-PDF tool that is already installed (`weasyprint IN.html OUT.pdf`, or `chromium --headless --print-to-pdf=OUT.pdf IN.html`).
