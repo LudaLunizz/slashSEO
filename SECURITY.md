@@ -20,11 +20,14 @@ Only the latest release (or the latest `main`, while there is no release) gets s
 
 ## What is in scope
 
-TODO(secure-tree): the parts of slashSEO that touch files, the network, credentials or other programs.
+- The instructions in `skill/seo/SKILL.md`: what they tell the agent to fetch (only the audited domain, with page caps and robots.txt respected), run (a PDF renderer that is already installed, nothing installed) and write (only `./seo-audits/`).
+- The report template: anything in it that could run code or load remote content when opened or rendered.
 
 ## What is not a vulnerability by itself
 
-TODO(secure-tree): known limits that are how it works.
+- The agent reads text from the audited site. A hostile page can try prompt injection; the skill treats fetched pages as data, but the final guard is the agent's own permission system.
+- The audit sends requests to the site you name, from your machine. Audit only sites you are allowed to crawl.
+- Scores and findings are an AI's judgment of fetched HTML, not measurements.
 
 ## Disclosure
 
