@@ -1,5 +1,8 @@
 # Changelog
 
-## 0.1.0 (2026-12-22)
+## 0.1.0 (2026-12-23)
 
 - First version: `/seo` skill with Quick (7 pages) and Full (25 pages) crawl caps, SEO/GEO/AEO checks, dark HTML + PDF report.
+- Pages are fetched with `curl` and summarised by `extract.py` (standard library), so head tags and JSON-LD are read as served.
+- Report template: a width on every header cell (mkpdf drew equal columns).
+- Dual-licensed: MIT OR GPL-3.0-only.

@@ -2,4 +2,4 @@
 
 ## Testing
 
-- [ ] CI is green
+- [ ] The checks in CONTRIBUTING.md pass
