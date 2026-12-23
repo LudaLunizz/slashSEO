@@ -32,9 +32,11 @@ skill/seo/report-template.html  the report layout
 skill/seo/extract.py            summarises saved pages (python3 extract.py --selftest)
 ```
 
-## What's new in 0.1.0
+## What's new in 0.1.1
 
-First version: Quick (7 pages) and Full (25 pages) audits, SEO/GEO/AEO checks and scores, dark HTML + PDF report.
+The GPL licence file is now `LICENSE-GPL-3.0` (was `LICENSE-GPL`), the same name as in slashCopyright. Same text and licence; the skill itself is unchanged.
+
+Older releases: [GitHub releases](https://github.com/LudaLunizz/slashSEO/releases).
 
 ## License
 
