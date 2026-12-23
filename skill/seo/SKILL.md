@@ -1,6 +1,7 @@
 ---
 name: seo
 description: Audit a website for SEO (classic search), GEO (citation by AI search like Perplexity, ChatGPT Search, Google AI Overviews) and AEO (featured snippets, voice answers), with a capped crawl and a dark PDF report. Use when the user types /seo or explicitly asks for an SEO, GEO or AEO audit of a site, e.g. "audit example.com for SEO", "is my site ready for AI search". Do not use just because a URL appears in the chat.
+license: MIT OR GPL-3.0-only
 ---
 
 # slashSEO: SEO / GEO / AEO site audit
