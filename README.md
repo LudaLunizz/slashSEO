@@ -36,9 +36,9 @@ skill/seo/report-template.html  the report layout
 skill/seo/extract.py            summarises saved pages (python3 extract.py --selftest)
 ```
 
-## What's new in 0.1.1
+## What's new in 0.1.2
 
-The GPL licence file is now `LICENSE-GPL-3.0` (was `LICENSE-GPL`), the same name as in slashCopyright. Same text and licence; the skill itself is unchanged.
+The README now opens with a demo GIF that scrolls through a real `/seo` report. The skill itself is unchanged.
 
 Older releases: [GitHub releases](https://github.com/LudaLunizz/slashSEO/releases).
 
