@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+# Copyright © 2026 LudaLunizz
+# SPDX-License-Identifier: MIT OR GPL-3.0-only
+"""Summarise saved HTML pages for a slashSEO audit, one block per page.
+
+  python3 -I extract.py PAGE.html ...   language, title, meta description, robots, viewport,
+                                        canonical, Open Graph/Twitter tags, headings, images,
+                                        word count, JSON-LD types, question headings, dates, links
+  python3 -I extract.py --selftest
+
+Standard library only. It reads the files it is given and fetches nothing.
+"""
+import json
+import re
+import sys
+from html.parser import HTMLParser
+
+DATES = re.compile(r"\b(?:20\d\d-\d\d-\d\d|\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* 20\d\d)\b")
+CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")  # pages are untrusted: no terminal escapes in the output
+SKIP_LINKS = ("#", "mailto:", "tel:", "javascript:")
+VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+MAX_LINKS = 60
+
+
+def squash(parts):
+    return " ".join(" ".join(parts).split())
+
+
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.lang, self.title, self.meta, self.canonical = None, None, {}, []
+        self.headings, self.images, self.links, self.jsonld, self.text, self.hidden_text = [], [], [], [], [], []
+        self.raw = None       # "script", "style" or "ld" (JSON-LD) while inside one: not page text
+        self.in_title, self.svg = False, 0  # svg: depth; an SVG <title> names an icon, not the page
+        self.heading = None   # (tag, parts) while inside <h1>-<h6>
+        self.link = None      # (href, parts) while inside <a>
+        self.hidden = None    # [tag, depth] inside aria-hidden="true", e.g. a letter-split copy of a heading
+
+    def handle_starttag(self, tag, attrs):
+        a = {k: v or "" for k, v in attrs}
+        if self.hidden and tag == self.hidden[0]:
+            self.hidden[1] += 1
+        elif not self.hidden and a.get("aria-hidden", "").lower() == "true" and tag not in VOID:
+            self.hidden = [tag, 1]
+        if tag == "svg":
+            self.svg += 1
+        if tag == "html":
+            self.lang = a.get("lang")
+        elif tag == "meta" and (a.get("name") or a.get("property")):
+            self.meta[(a.get("name") or a.get("property")).lower()] = a.get("content", "")
+        elif tag == "link" and "canonical" in a.get("rel", "").lower().split():
+            self.canonical.append(a.get("href", ""))
+        elif tag == "img":
+            self.images.append(a.get("alt"))  # None = no alt attribute, "" = marked decorative
+        elif tag in ("script", "style"):
+            self.raw = "ld" if a.get("type", "").strip().lower() == "application/ld+json" else tag
+            if self.raw == "ld":
+                self.jsonld.append("")
+        elif tag == "title" and self.title is None and not self.svg:
+            self.title, self.in_title = [], True
+        elif re.fullmatch(r"h[1-6]", tag):
+            self.heading = (tag, [])
+        elif tag == "a":
+            self.link = (a.get("href", "").strip(), [])
+
+    def handle_endtag(self, tag):
+        if self.hidden and tag == self.hidden[0]:
+            self.hidden[1] -= 1
+            self.hidden = self.hidden if self.hidden[1] else None
+        if tag == "svg" and self.svg:
+            self.svg -= 1
+        if tag in ("script", "style"):
+            self.raw = None
+        elif tag == "title":
+            self.in_title = False
+        elif self.heading and tag == self.heading[0]:
+            self.headings.append((tag, squash(self.heading[1])))
+            self.heading = None
+        elif tag == "a" and self.link:
+            self.links.append((self.link[0], squash(self.link[1])))
+            self.link = None
+
+    def handle_data(self, data):
+        if self.raw == "ld":
+            self.jsonld[-1] += data
+        elif self.in_title:
+            self.title.append(data)
+        elif self.hidden and not self.raw:
+            self.hidden_text.append(data)
+        elif not self.raw:
+            self.text.append(data)
+            for open_tag in (self.heading, self.link):
+                if open_tag:
+                    open_tag[1].append(data)
+
+
+def summary(path):
+    page = Page()
+    with open(path, encoding="utf-8", errors="replace") as f:
+        page.feed(CONTROL.sub("", f.read()))
+    page.close()
+    types = []
+    for block in page.jsonld:
+        try:
+            data = json.loads(block)
+            items = data if isinstance(data, list) else data.get("@graph", [data])
+            types += [str(x.get("@type", "?")) if isinstance(x, dict) else "?" for x in items]
+        except (ValueError, AttributeError) as e:
+            types.append(f"PARSE ERROR ({e})")
+    m = page.meta
+    title, desc, text = squash(page.title or []), " ".join(m.get("description", "").split()), squash(page.text)
+    links = list(dict.fromkeys((h, t) for h, t in page.links if h and not h.lower().startswith(SKIP_LINKS)))
+    more = f" | ... {len(links) - MAX_LINKS} more" if len(links) > MAX_LINKS else ""
+    return "\n".join([
+        f"== {path}",
+        f"lang: {page.lang or 'none'}",
+        f"title ({len(title)}): {title}",
+        f"description ({len(desc)}): {desc}",
+        f"robots: {m.get('robots', 'none')} | viewport: {'yes' if 'viewport' in m else 'no'}"
+        f" | canonical: {', '.join(page.canonical) or 'none'}",
+        "social: " + ("; ".join(f"{k}={v[:80]}" for k, v in m.items() if k.startswith(("og:", "twitter:"))) or "none"),
+        "headings: " + (" | ".join(f"{t} {x[:80]}" for t, x in page.headings[:30]) or "none"),
+        f"images: {len(page.images)}, no alt: {page.images.count(None)}, empty alt: {page.images.count('')}",
+        f"words: ~{len(text.split())} (+~{len(squash(page.hidden_text).split())} aria-hidden) | json-ld: {', '.join(types) or 'none'}",
+        "question headings: " + (" | ".join(x for _, x in page.headings if x.endswith("?")) or "none"),
+        "dates: " + (", ".join(sorted(set(DATES.findall(text)))[:5]) or "none"),
+        f"links ({len(links)}): " + (" | ".join(f"{t or '(no text)'} -> {h}" for h, t in links[:MAX_LINKS]) or "none") + more,
+    ])
+
+
+def selftest():
+    import os
+    import tempfile
+    html = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="Description" content="A short\x07 description."><meta property="og:title" content="OG title">
+<link rel="Canonical" href="https://example.com/"><title> Test
+ page </title><script>var junk = "one two three";</script>
+<script type="application/ld+json">{"@graph": [{"@type": "Organization"}, {"@type": "WebSite"}]}</script>
+<script type="application/ld+json">{broken</script></head><body><svg><title>icon</title></svg>
+<h1>Main<br>title</h1><h2><a href="/post">Linked heading</a></h2><h3><span>What is it?</span></h3>
+<h2><span>Audio</span><span aria-hidden="true"><span>A</span><span>u</span></span></h2><i aria-hidden="true"></i>
+<p>Posted 2026-12-22. <a href="mailto:x@example.com">mail</a> <a href="/about">About us</a></p>
+<img src="a.png"><img src="b.png" alt=""><img src="c.png" alt="Chart"></body></html>"""
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "page.html")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(html)
+        out = summary(path)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("<html><body><svg><title>icon</title></svg><p>No head title.</p></body></html>")
+        assert "title (0): \n" in summary(path), summary(path)
+    expect = ["lang: en", "title (9): Test page", "description (20): A short description.",
+              "robots: none | viewport: no | canonical: https://example.com/", "social: og:title=OG title",
+              "headings: h1 Main title | h2 Linked heading | h3 What is it? | h2 Audio",
+              "images: 3, no alt: 1, empty alt: 1", "words: ~14 (+~2 aria-hidden) | json-ld: Organization, WebSite, PARSE ERROR",
+              "question headings: What is it?", "dates: 2026-12-22",
+              "links (2): Linked heading -> /post | About us -> /about"]
+    missing = [e for e in expect if e not in out]
+    assert not missing and "\x07" not in out and "junk" not in out, f"missing {missing} in:\n{out}"
+
+
+def main(args):
+    if args == ["--selftest"]:
+        selftest()
+        print("selftest OK")
+        return 0
+    if not args or args[0].startswith("-"):
+        sys.exit(__doc__.strip())
+    failed = 0
+    for path in args:
+        try:
+            print(summary(path))
+        except OSError as e:
+            print(f"== {path}\nERROR: {e}")
+            failed = 1
+    return failed
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

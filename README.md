@@ -9,16 +9,17 @@ A Claude Code skill (`/seo`) that audits a website on three axes and writes a da
 ## How it differs from other audit skills
 
 - **Capped crawl.** Quick = start page + up to 6 pages, Full = up to 25. More only when you give a number (max 100). At most 4 fetches at once, robots.txt disallows respected.
+- **Reads the real HTML.** Pages are fetched with `curl` and summarised by `extract.py` (Python standard library), so the title, meta tags, canonical and JSON-LD are read as served, not from a web tool's summary.
 - **No installs.** It never runs `npm install` or anything else on its own. The PDF comes from `mkpdf` if present, else an HTML-to-PDF tool you already have (weasyprint, chromium headless); with none, you get the HTML.
 - **Narrow trigger.** It runs on `/seo` or an explicit audit request, not on every URL in a chat.
-- **Plain output.** Reports go to `./seo-audits/<domain>-<date>.html` and `.pdf`, with no branding.
+- **Plain output.** Reports go to `./seo-audits/<domain>-<date>.html` and `.pdf`, with no branding. The fetched pages stay next to them in `<domain>-<date>-pages/`.
 
 ## Install
 
-Copy or symlink `skill/seo` into a skills folder, for example:
+Needs `curl` and `python3` (both usually there already). Copy or symlink `skill/seo` into a skills folder, for example:
 
 ```bash
-ln -s "$PWD/skill/seo" ~/.claude/skills/seo
+mkdir -p ~/.claude/skills && ln -s "$PWD/skill/seo" ~/.claude/skills/seo
 ```
 
 Then ask: `/seo example.com` or "do a quick SEO audit of example.com".
@@ -28,11 +29,12 @@ Then ask: `/seo example.com` or "do a quick SEO audit of example.com".
 ```
 skill/seo/SKILL.md              the instructions
 skill/seo/report-template.html  the report layout
+skill/seo/extract.py            summarises saved pages (python3 extract.py --selftest)
 ```
 
 ## What's new in 0.1.0
 
-First version.
+First version: Quick (7 pages) and Full (25 pages) audits, SEO/GEO/AEO checks and scores, dark HTML + PDF report.
 
 ## License
 
