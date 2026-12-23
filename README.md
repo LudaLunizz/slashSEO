@@ -6,6 +6,10 @@ A Claude Code skill (`/seo`) that audits a website on three axes and writes a da
 - **GEO**: getting cited by AI search (who is behind the site, citable facts, entity schema, AI crawler access).
 - **AEO**: featured snippets and voice answers (question headings, direct answers, FAQ/HowTo schema).
 
+<p align="center">
+  <img src="docs/demo.gif" width="860" alt="A /seo audit report scrolling: scores, fix-first list, pages audited, and the SEO, GEO and AEO checks">
+</p>
+
 ## How it differs from other audit skills
 
 - **Capped crawl.** Quick = start page + up to 6 pages, Full = up to 25. More only when you give a number (max 100). At most 4 fetches at once, robots.txt disallows respected.
