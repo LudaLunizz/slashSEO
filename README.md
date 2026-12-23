@@ -40,4 +40,4 @@ First version: Quick (7 pages) and Full (25 pages) audits, SEO/GEO/AEO checks an
 
 Copyright © 2026 LudaLunizz.
 
-slashSEO is dual-licensed: use it under the MIT License ([LICENSE-MIT](LICENSE-MIT)) or the GNU General Public License v3.0 only ([LICENSE-GPL](LICENSE-GPL)), whichever you prefer (SPDX: `MIT OR GPL-3.0-only`). It comes with no warranty.
+slashSEO is dual-licensed: use it under the MIT License ([LICENSE-MIT](LICENSE-MIT)) or the GNU General Public License v3.0 only ([LICENSE-GPL-3.0](LICENSE-GPL-3.0)), whichever you prefer (SPDX: `MIT OR GPL-3.0-only`). It comes with no warranty.
