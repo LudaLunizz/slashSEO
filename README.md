@@ -48,3 +48,5 @@ Older releases: [GitHub releases](https://github.com/LudaLunizz/slashSEO/release
 Copyright © 2026 LudaLunizz.
 
 slashSEO is dual-licensed: use it under the MIT License ([LICENSE-MIT](LICENSE-MIT)) or the GNU General Public License v3.0 only ([LICENSE-GPL-3.0](LICENSE-GPL-3.0)), whichever you prefer (SPDX: `MIT OR GPL-3.0-only`). It comes with no warranty.
+
+Contact: hello@ludalunizz.com.
