@@ -34,7 +34,9 @@ class Page(HTMLParser):
         self.raw = None       # "script", "style" or "ld" (JSON-LD) while inside one: not page text
         self.in_title, self.svg = False, 0  # svg: depth; an SVG <title> names an icon, not the page
         self.heading = None   # (tag, parts) while inside <h1>-<h6>
-        self.link = None      # (href, parts, aria-label) while inside <a>
+        self.link = None      # (href, parts, aria-label, aria-labelledby ids) while inside <a>
+        self.ids = {}         # id -> text parts of that element, for aria-labelledby (first element with an id wins)
+        self.id_open = []     # [tag, depth, parts] per element with an id that is still open
         self.hidden = None    # [tag, depth] inside aria-hidden="true", e.g. a letter-split copy of a heading
 
     def handle_starttag(self, tag, attrs):
@@ -43,6 +45,11 @@ class Page(HTMLParser):
             self.hidden[1] += 1
         elif not self.hidden and a.get("aria-hidden", "").lower() == "true" and tag not in VOID:
             self.hidden = [tag, 1]
+        for e in self.id_open:
+            e[1] += e[0] == tag
+        if a.get("id") and tag not in VOID and a["id"] not in self.ids:
+            self.ids[a["id"]] = []
+            self.id_open.append([tag, 1, self.ids[a["id"]]])
         if tag == "svg":
             self.svg += 1
         if tag == "html":
@@ -53,8 +60,9 @@ class Page(HTMLParser):
             self.canonical.append(a.get("href", ""))
         elif tag == "img":
             self.images.append(a.get("alt"))  # None = no alt attribute, "" = marked decorative
-            if self.link and a.get("alt"):
-                self.link[1].append(a["alt"])  # a linked image's alt is the link's anchor text
+            if a.get("alt"):  # an image's alt is part of the text of its link or labelling element
+                for parts in ([self.link[1]] if self.link else []) + [e[2] for e in self.id_open]:
+                    parts.append(a["alt"])
         elif tag in ("script", "style"):
             self.raw = "ld" if a.get("type", "").strip().lower() == "application/ld+json" else tag
             if self.raw == "ld":
@@ -64,12 +72,15 @@ class Page(HTMLParser):
         elif re.fullmatch(r"h[1-6]", tag):
             self.heading = (tag, [])
         elif tag == "a":
-            self.link = (a.get("href", "").strip(), [], a.get("aria-label", "").strip())
+            self.link = (a.get("href", "").strip(), [], a.get("aria-label", "").strip(), a.get("aria-labelledby", "").split())
 
     def handle_endtag(self, tag):
         if self.hidden and tag == self.hidden[0]:
             self.hidden[1] -= 1
             self.hidden = self.hidden if self.hidden[1] else None
+        for e in self.id_open:
+            e[1] -= e[0] == tag
+        self.id_open = [e for e in self.id_open if e[1] > 0]
         if tag == "svg" and self.svg:
             self.svg -= 1
         if tag in ("script", "style"):
@@ -80,11 +91,14 @@ class Page(HTMLParser):
             self.headings.append((tag, squash(self.heading[1])))
             self.heading = None
         elif tag == "a" and self.link:
-            # aria-label wins over the content, as for screen readers; shortcut: aria-labelledby is not followed, add if sites use it
-            self.links.append((self.link[0], self.link[2] or squash(self.link[1])))
+            # aria-label wins over the content, as for screen readers; aria-labelledby wins over both, resolved in summary()
+            self.links.append((self.link[0], self.link[2] or squash(self.link[1]), self.link[3]))
             self.link = None
 
     def handle_data(self, data):
+        if not self.raw:  # a labelling element counts even when aria-hidden, as for screen readers
+            for e in self.id_open:
+                e[2].append(data)
         if self.raw == "ld":
             self.jsonld[-1] += data
         elif self.in_title:
@@ -123,7 +137,8 @@ def summary(path):
             types.append(f"PARSE ERROR ({e})")
     m = page.meta
     title, desc, text = squash(page.title or []), " ".join(m.get("description", "").split()), squash(page.text)
-    links = list(dict.fromkeys((h, t) for h, t in page.links if h and not h.lower().startswith(SKIP_LINKS)))
+    named = ((h, squash(p for i in ids for p in page.ids.get(i, [])) or t) for h, t, ids in page.links)  # ids can point ahead
+    links = list(dict.fromkeys((h, t) for h, t in named if h and not h.lower().startswith(SKIP_LINKS)))
     more = f" | ... {len(links) - MAX_LINKS} more" if len(links) > MAX_LINKS else ""
     return "\n".join([
         f"== {path}",
@@ -154,8 +169,9 @@ def selftest():
 <script type="application/ld+json">{broken</script><meta name="googlebot" content="noindex"></head><body><svg><title>icon</title></svg>
 <h1>Main<br>title</h1><h2><a href="/post">Linked heading</a></h2><h3><span>What is it?</span></h3>
 <h2><span>Audio</span><span aria-hidden="true"><span>A</span><span>u</span></span></h2><i aria-hidden="true"></i>
-<p>Posted 2026-12-22. <a href="mailto:x@example.com">mail</a> <a href="/about">About us</a> <a href="https://github.com/x" aria-label="GitHub"><b>gh</b></a> <a href="/home"><img src="logo.png" alt="Home"></a></p>
-<img src="a.png"><img src="b.png" alt=""><img src="c.png" alt="Chart"></body></html>"""
+<p>Posted 2026-12-22. <a href="mailto:x@example.com">mail</a> <a href="/about">About us</a> <a href="https://github.com/x" aria-label="GitHub"><b>gh</b></a> <a href="/home"><img src="logo.png" alt="Home"></a>
+<span id="lbl"><span>Read</span> the</span> <a href="/docs" aria-label="ignored" aria-labelledby="lbl nope doc">more</a></p>
+<i id="doc" aria-hidden="true"><img src="d.png" alt="docs"></i><img src="a.png"><img src="b.png" alt=""><img src="c.png" alt="Chart"></body></html>"""
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, "page.html")
         with open(path, "w", encoding="utf-8") as f:
@@ -167,10 +183,11 @@ def selftest():
     expect = ["lang: en", "title (9): Test page", "description (20): A short description.",
               "robots: none (googlebot: noindex) | viewport: no | canonical: https://example.com/", "social: og:title=OG title",
               "headings: h1 Main title | h2 Linked heading | h3 What is it? | h2 Audio",
-              "images: 4, no alt: 1, empty alt: 1",
-              "words: ~15 (+~2 aria-hidden) | json-ld: Organization, WebSite, Organization+LocalBusiness, Person, PARSE ERROR",
+              "images: 5, no alt: 1, empty alt: 1",
+              "words: ~18 (+~2 aria-hidden) | json-ld: Organization, WebSite, Organization+LocalBusiness, Person, PARSE ERROR",
               "question headings: What is it?", "dates: 2026-12-22",
-              "links (4): Linked heading -> /post | About us -> /about | GitHub -> https://github.com/x | Home -> /home"]
+              "links (5): Linked heading -> /post | About us -> /about | GitHub -> https://github.com/x | Home -> /home"
+              " | Read the docs -> /docs"]
     missing = [e for e in expect if e not in out]
     assert not missing and "\x07" not in out and "junk" not in out, f"missing {missing} in:\n{out}"
 
