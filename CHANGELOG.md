@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3 (2026-12-25)
+
+- `extract.py`: JSON-LD types are read through lists and nested `@graph`; an item with several types shows as `Organization+LocalBusiness`; JSON-LD that parses but is not an object shows `?` instead of `PARSE ERROR`.
+- `extract.py`: a `googlebot` meta tag is shown next to `robots`, so a Google-only `noindex` is seen.
+- `extract.py`: the alt text of an image inside a link counts as the link's anchor text.
+- `SKILL.md`: curl keeps the response headers (`FILE.headers`) for the `X-Robots-Tag` check; the chromium fallback renders without the browser header and footer.
+
 ## 0.1.2 (2026-12-24)
 
 - README: a demo GIF at the top that scrolls through a real `/seo` report (`docs/demo.gif`). The skill is unchanged.
