@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4 (2026-12-25)
 
 - `extract.py`: a link's `aria-label` counts as its anchor text, so icon-only links no longer show as `(no text)`.
 - `extract.py`: a link's `aria-labelledby` is followed too; the text of the elements it names wins over `aria-label`, as for screen readers.

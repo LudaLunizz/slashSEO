@@ -36,9 +36,9 @@ skill/seo/report-template.html  the report layout
 skill/seo/extract.py            summarises saved pages (python3 extract.py --selftest)
 ```
 
-## What's new in 0.1.3
+## What's new in 0.1.4
 
-Fixes from a code review: `extract.py` reads JSON-LD types through lists and nested `@graph`, shows a `googlebot` noindex, and counts a linked image's alt text as anchor text. The audit now also checks the `X-Robots-Tag` response header, and the chromium PDF fallback leaves out the browser header and footer.
+`extract.py` reads a link's `aria-labelledby` and `aria-label` for its anchor text, the way screen readers name a link, so icon-only links no longer show as `(no text)`.
 
 Older releases: [GitHub releases](https://github.com/LudaLunizz/slashSEO/releases).
 
