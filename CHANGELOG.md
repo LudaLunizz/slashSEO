@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `extract.py`: a link's `aria-label` counts as its anchor text, so icon-only links no longer show as `(no text)`.
+
 ## 0.1.3 (2026-12-25)
 
 - `extract.py`: JSON-LD types are read through lists and nested `@graph`; an item with several types shows as `Organization+LocalBusiness`; JSON-LD that parses but is not an object shows `?` instead of `PARSE ERROR`.

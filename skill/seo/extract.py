@@ -34,7 +34,7 @@ class Page(HTMLParser):
         self.raw = None       # "script", "style" or "ld" (JSON-LD) while inside one: not page text
         self.in_title, self.svg = False, 0  # svg: depth; an SVG <title> names an icon, not the page
         self.heading = None   # (tag, parts) while inside <h1>-<h6>
-        self.link = None      # (href, parts) while inside <a>
+        self.link = None      # (href, parts, aria-label) while inside <a>
         self.hidden = None    # [tag, depth] inside aria-hidden="true", e.g. a letter-split copy of a heading
 
     def handle_starttag(self, tag, attrs):
@@ -64,7 +64,7 @@ class Page(HTMLParser):
         elif re.fullmatch(r"h[1-6]", tag):
             self.heading = (tag, [])
         elif tag == "a":
-            self.link = (a.get("href", "").strip(), [])
+            self.link = (a.get("href", "").strip(), [], a.get("aria-label", "").strip())
 
     def handle_endtag(self, tag):
         if self.hidden and tag == self.hidden[0]:
@@ -80,7 +80,8 @@ class Page(HTMLParser):
             self.headings.append((tag, squash(self.heading[1])))
             self.heading = None
         elif tag == "a" and self.link:
-            self.links.append((self.link[0], squash(self.link[1])))
+            # aria-label wins over the content, as for screen readers; shortcut: aria-labelledby is not followed, add if sites use it
+            self.links.append((self.link[0], self.link[2] or squash(self.link[1])))
             self.link = None
 
     def handle_data(self, data):
@@ -153,7 +154,7 @@ def selftest():
 <script type="application/ld+json">{broken</script><meta name="googlebot" content="noindex"></head><body><svg><title>icon</title></svg>
 <h1>Main<br>title</h1><h2><a href="/post">Linked heading</a></h2><h3><span>What is it?</span></h3>
 <h2><span>Audio</span><span aria-hidden="true"><span>A</span><span>u</span></span></h2><i aria-hidden="true"></i>
-<p>Posted 2026-12-22. <a href="mailto:x@example.com">mail</a> <a href="/about">About us</a> <a href="/home"><img src="logo.png" alt="Home"></a></p>
+<p>Posted 2026-12-22. <a href="mailto:x@example.com">mail</a> <a href="/about">About us</a> <a href="https://github.com/x" aria-label="GitHub"><b>gh</b></a> <a href="/home"><img src="logo.png" alt="Home"></a></p>
 <img src="a.png"><img src="b.png" alt=""><img src="c.png" alt="Chart"></body></html>"""
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, "page.html")
@@ -167,9 +168,9 @@ def selftest():
               "robots: none (googlebot: noindex) | viewport: no | canonical: https://example.com/", "social: og:title=OG title",
               "headings: h1 Main title | h2 Linked heading | h3 What is it? | h2 Audio",
               "images: 4, no alt: 1, empty alt: 1",
-              "words: ~14 (+~2 aria-hidden) | json-ld: Organization, WebSite, Organization+LocalBusiness, Person, PARSE ERROR",
+              "words: ~15 (+~2 aria-hidden) | json-ld: Organization, WebSite, Organization+LocalBusiness, Person, PARSE ERROR",
               "question headings: What is it?", "dates: 2026-12-22",
-              "links (3): Linked heading -> /post | About us -> /about | Home -> /home"]
+              "links (4): Linked heading -> /post | About us -> /about | GitHub -> https://github.com/x | Home -> /home"]
     missing = [e for e in expect if e not in out]
     assert not missing and "\x07" not in out and "junk" not in out, f"missing {missing} in:\n{out}"
 
