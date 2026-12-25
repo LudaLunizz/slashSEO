@@ -17,10 +17,10 @@ If the request does not say which, ask once: **Quick** (start page + up to 6 pag
 Fetch with `curl` in the shell, not with a web-fetch tool: those return a summary without the `<head>`, where most SEO checks live. Save every file in `seo-audits/<domain>-<YYYY-MM-DD>-pages/`, one URL per call:
 
 ```sh
-curl -sS -L --max-redirs 5 --max-time 20 --max-filesize 5000000 -o FILE -w '%{http_code} %{url_effective}\n' URL
+curl -sS -L --max-redirs 5 --max-time 20 --max-filesize 5000000 -D FILE.headers -o FILE -w '%{http_code} %{url_effective}\n' URL
 ```
 
-It prints the status code and the final URL: a page that does not end in 200 has failed, and a redirect is worth noting.
+It prints the status code and the final URL: a page that does not end in 200 has failed, and a redirect is worth noting. `FILE.headers` holds the response headers of every hop: check the last one for `X-Robots-Tag` (a `noindex` there hides the page just like the meta tag).
 
 1. Fetch the start URL, `/robots.txt` and the sitemap (`/sitemap.xml` or the one named in robots.txt).
 2. Build a list of same-domain pages from the start page's links (`extract.py` lists them, see below) and the sitemap. Skip pages that robots.txt disallows, login/account/cart pages, legal pages, search results, thank-you pages and archive pages past page 2.
@@ -42,7 +42,7 @@ Mark each check **Good**, **Needs work** or **Missing**, name the page, and quot
 - Title: present, about 50-60 characters, unique per page, names the topic.
 - Meta description: present, about 150-160 characters, unique.
 - One H1 per page; H2/H3 in a logical order.
-- Readable URLs; canonical tag; no accidental `noindex`; viewport meta.
+- Readable URLs; canonical tag; no accidental `noindex` (robots/googlebot meta or `X-Robots-Tag` header); viewport meta.
 - Image alt text; internal links with descriptive anchor text.
 - Open Graph / Twitter card tags.
 - Content depth (thin pages under ~300 words), visible dates on articles.
@@ -71,7 +71,7 @@ Score SEO, GEO and AEO 1-10: 1-3 serious problems, 4-5 below par, 6-7 decent wit
 1. Copy `report-template.html` (next to this file) to `seo-audits/<domain>-<YYYY-MM-DD>.html` in the current working directory, and fill it in. Keep its styles and the column widths on the first row (mkpdf needs a width on every header cell, else all columns are equal). Status cells use the classes `good`, `work`, `missing`; score cells use `hi` (8-10), `mid` (5-7), `lo` (1-4). Always write the status word too: some renderers (mkpdf) do not colour cells.
 2. Render the PDF next to it:
    - If `mkpdf` is on PATH: `mkpdf IN.html OUT.pdf`.
-   - Otherwise use an HTML-to-PDF tool that is already installed (`weasyprint IN.html OUT.pdf`, or `chromium --headless --print-to-pdf=OUT.pdf IN.html`).
+   - Otherwise use an HTML-to-PDF tool that is already installed (`weasyprint IN.html OUT.pdf`, or `chromium --headless --no-pdf-header-footer --print-to-pdf=OUT.pdf IN.html`).
    - If none is installed, keep the HTML and say so. Never install anything without asking.
 3. In the chat, give only: pages audited (count), the three scores, the top 3 fixes, the biggest strength, and both file paths.
 

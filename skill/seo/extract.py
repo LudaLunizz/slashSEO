@@ -53,6 +53,8 @@ class Page(HTMLParser):
             self.canonical.append(a.get("href", ""))
         elif tag == "img":
             self.images.append(a.get("alt"))  # None = no alt attribute, "" = marked decorative
+            if self.link and a.get("alt"):
+                self.link[1].append(a["alt"])  # a linked image's alt is the link's anchor text
         elif tag in ("script", "style"):
             self.raw = "ld" if a.get("type", "").strip().lower() == "application/ld+json" else tag
             if self.raw == "ld":
@@ -95,6 +97,18 @@ class Page(HTMLParser):
                     open_tag[1].append(data)
 
 
+def ld_types(data):
+    """@type of every JSON-LD item, through lists and @graph; a multi-type item joins with +."""
+    if isinstance(data, list):
+        return [t for x in data for t in ld_types(x)]
+    if not isinstance(data, dict):
+        return ["?"]
+    if "@graph" in data:
+        return ld_types(data["@graph"])
+    t = data.get("@type", "?")
+    return ["+".join(map(str, t)) if isinstance(t, list) else str(t)]
+
+
 def summary(path):
     page = Page()
     with open(path, encoding="utf-8", errors="replace") as f:
@@ -103,10 +117,8 @@ def summary(path):
     types = []
     for block in page.jsonld:
         try:
-            data = json.loads(block)
-            items = data if isinstance(data, list) else data.get("@graph", [data])
-            types += [str(x.get("@type", "?")) if isinstance(x, dict) else "?" for x in items]
-        except (ValueError, AttributeError) as e:
+            types += ld_types(json.loads(block))
+        except (ValueError, RecursionError) as e:
             types.append(f"PARSE ERROR ({e})")
     m = page.meta
     title, desc, text = squash(page.title or []), " ".join(m.get("description", "").split()), squash(page.text)
@@ -117,7 +129,7 @@ def summary(path):
         f"lang: {page.lang or 'none'}",
         f"title ({len(title)}): {title}",
         f"description ({len(desc)}): {desc}",
-        f"robots: {m.get('robots', 'none')} | viewport: {'yes' if 'viewport' in m else 'no'}"
+        f"robots: {m.get('robots', 'none')}" + (f" (googlebot: {m['googlebot']})" if "googlebot" in m else "") + f" | viewport: {'yes' if 'viewport' in m else 'no'}"
         f" | canonical: {', '.join(page.canonical) or 'none'}",
         "social: " + ("; ".join(f"{k}={v[:80]}" for k, v in m.items() if k.startswith(("og:", "twitter:"))) or "none"),
         "headings: " + (" | ".join(f"{t} {x[:80]}" for t, x in page.headings[:30]) or "none"),
@@ -137,10 +149,11 @@ def selftest():
 <link rel="Canonical" href="https://example.com/"><title> Test
  page </title><script>var junk = "one two three";</script>
 <script type="application/ld+json">{"@graph": [{"@type": "Organization"}, {"@type": "WebSite"}]}</script>
-<script type="application/ld+json">{broken</script></head><body><svg><title>icon</title></svg>
+<script type="application/ld+json">[{"@type": ["Organization", "LocalBusiness"]}, {"@graph": [{"@type": "Person"}]}]</script>
+<script type="application/ld+json">{broken</script><meta name="googlebot" content="noindex"></head><body><svg><title>icon</title></svg>
 <h1>Main<br>title</h1><h2><a href="/post">Linked heading</a></h2><h3><span>What is it?</span></h3>
 <h2><span>Audio</span><span aria-hidden="true"><span>A</span><span>u</span></span></h2><i aria-hidden="true"></i>
-<p>Posted 2026-12-22. <a href="mailto:x@example.com">mail</a> <a href="/about">About us</a></p>
+<p>Posted 2026-12-22. <a href="mailto:x@example.com">mail</a> <a href="/about">About us</a> <a href="/home"><img src="logo.png" alt="Home"></a></p>
 <img src="a.png"><img src="b.png" alt=""><img src="c.png" alt="Chart"></body></html>"""
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, "page.html")
@@ -151,11 +164,12 @@ def selftest():
             f.write("<html><body><svg><title>icon</title></svg><p>No head title.</p></body></html>")
         assert "title (0): \n" in summary(path), summary(path)
     expect = ["lang: en", "title (9): Test page", "description (20): A short description.",
-              "robots: none | viewport: no | canonical: https://example.com/", "social: og:title=OG title",
+              "robots: none (googlebot: noindex) | viewport: no | canonical: https://example.com/", "social: og:title=OG title",
               "headings: h1 Main title | h2 Linked heading | h3 What is it? | h2 Audio",
-              "images: 3, no alt: 1, empty alt: 1", "words: ~14 (+~2 aria-hidden) | json-ld: Organization, WebSite, PARSE ERROR",
+              "images: 4, no alt: 1, empty alt: 1",
+              "words: ~14 (+~2 aria-hidden) | json-ld: Organization, WebSite, Organization+LocalBusiness, Person, PARSE ERROR",
               "question headings: What is it?", "dates: 2026-12-22",
-              "links (2): Linked heading -> /post | About us -> /about"]
+              "links (3): Linked heading -> /post | About us -> /about | Home -> /home"]
     missing = [e for e in expect if e not in out]
     assert not missing and "\x07" not in out and "junk" not in out, f"missing {missing} in:\n{out}"
 
