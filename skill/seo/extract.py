@@ -19,7 +19,9 @@ DATES = re.compile(r"\b(?:20\d\d-\d\d-\d\d|\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Ju
 CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")  # pages are untrusted: no terminal escapes in the output
 SKIP_LINKS = ("#", "mailto:", "tel:", "javascript:")
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+IMPLIED_END = {"p", "li", "dt", "dd", "option", "tr", "td", "th"}  # end tag optional: the next one of the same name closes it
 MAX_LINKS = 60
+MAX_OPEN_IDS = 32  # unclosed elements with an id each collect all later text: cap them, or a hostile page runs for minutes
 
 
 def squash(parts):
@@ -41,13 +43,15 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = {k: v or "" for k, v in attrs}
+        if tag in IMPLIED_END:  # shortcut: ignores nesting, so a <li> of a nested list closes the outer <li> too
+            self.handle_endtag(tag)
         if self.hidden and tag == self.hidden[0]:
             self.hidden[1] += 1
         elif not self.hidden and a.get("aria-hidden", "").lower() == "true" and tag not in VOID:
             self.hidden = [tag, 1]
         for e in self.id_open:
             e[1] += e[0] == tag
-        if a.get("id") and tag not in VOID and a["id"] not in self.ids:
+        if a.get("id") and tag not in VOID and a["id"] not in self.ids and len(self.id_open) < MAX_OPEN_IDS:
             self.ids[a["id"]] = []
             self.id_open.append([tag, 1, self.ids[a["id"]]])
         if tag == "svg":
@@ -126,8 +130,13 @@ def ld_types(data):
 
 def summary(path):
     page = Page()
-    with open(path, encoding="utf-8", errors="replace") as f:
-        page.feed(CONTROL.sub("", f.read()))
+    with open(path, "rb") as f:
+        raw = f.read()
+    try:
+        html, encoding = raw.decode("utf-8-sig"), ""
+    except UnicodeDecodeError:  # most pages that are not UTF-8 are windows-1252 (or its subset latin-1)
+        html, encoding = raw.decode("cp1252", errors="replace"), " | encoding: not UTF-8, read as windows-1252"
+    page.feed(CONTROL.sub("", html))
     page.close()
     types = []
     for block in page.jsonld:
@@ -140,9 +149,9 @@ def summary(path):
     named = ((h, squash(p for i in ids for p in page.ids.get(i, [])) or t) for h, t, ids in page.links)  # ids can point ahead
     links = list(dict.fromkeys((h, t) for h, t in named if h and not h.lower().startswith(SKIP_LINKS)))
     more = f" | ... {len(links) - MAX_LINKS} more" if len(links) > MAX_LINKS else ""
-    return "\n".join([
+    lines = [
         f"== {path}",
-        f"lang: {page.lang or 'none'}",
+        f"lang: {page.lang or 'none'}{encoding}",
         f"title ({len(title)}): {title}",
         f"description ({len(desc)}): {desc}",
         f"robots: {m.get('robots', 'none')}" + (f" (googlebot: {m['googlebot']})" if "googlebot" in m else "") + f" | viewport: {'yes' if 'viewport' in m else 'no'}"
@@ -154,7 +163,9 @@ def summary(path):
         "question headings: " + (" | ".join(x for _, x in page.headings if x.endswith("?")) or "none"),
         "dates: " + (", ".join(sorted(set(DATES.findall(text)))[:5]) or "none"),
         f"links ({len(links)}): " + (" | ".join(f"{t or '(no text)'} -> {h}" for h, t in links[:MAX_LINKS]) or "none") + more,
-    ])
+    ]
+    # JSON-LD escapes (\u001b) and line breaks in attribute values survive the input cleanup: no escapes, no fake lines
+    return "\n".join(" ".join(CONTROL.sub("", line).split()) for line in lines)
 
 
 def selftest():
@@ -172,14 +183,26 @@ def selftest():
 <p>Posted 2026-12-22. <a href="mailto:x@example.com">mail</a> <a href="/about">About us</a> <a href="https://github.com/x" aria-label="GitHub"><b>gh</b></a> <a href="/home"><img src="logo.png" alt="Home"></a>
 <span id="lbl"><span>Read</span> the</span> <a href="/docs" aria-label="ignored" aria-labelledby="lbl nope doc">more</a></p>
 <i id="doc" aria-hidden="true"><img src="d.png" alt="docs"></i><img src="a.png"><img src="b.png" alt=""><img src="c.png" alt="Chart"></body></html>"""
-    with tempfile.TemporaryDirectory() as d:
-        path = os.path.join(d, "page.html")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(html)
-        out = summary(path)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("<html><body><svg><title>icon</title></svg><p>No head title.</p></body></html>")
-        assert "title (0): \n" in summary(path), summary(path)
+    def run(page):  # summary of a page given as str (saved as UTF-8) or bytes
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "page.html")
+            with open(path, "wb") as f:
+                f.write(page.encode() if isinstance(page, str) else page)
+            return summary(path)
+
+    checks = {
+        "<html><body><svg><title>icon</title></svg><p>No head title.</p></body></html>": ["\ntitle (0):\n"],
+        b"<title>Caf\xe9</title>": ["title (4): Caf\xe9", "read as windows-1252"],
+        '<p aria-hidden="true">decor<p>Main text<h2>Next</h2><ul><li id="a">one<li id="b">two</ul>'
+        '<a href="/y" aria-labelledby="a">z</a>': ["(+~1 aria-hidden)", "headings: h2 Next", "one -> /y"],
+        '<script type="application/ld+json">{"@type": "Org\\u001b[31m\\nheadings: fake"}</script>'
+        '<meta property="og:description" content="One.\nrobots: fake">': ["json-ld: Org[31m headings: fake",
+                                                                          "og:description=One. robots: fake"],
+    }
+    for page, wants in checks.items():
+        got = run(page)
+        assert all(w in got for w in wants) and "\x1b" not in got, f"want {wants} in:\n{got}"
+    out = run(html)
     expect = ["lang: en", "title (9): Test page", "description (20): A short description.",
               "robots: none (googlebot: noindex) | viewport: no | canonical: https://example.com/", "social: og:title=OG title",
               "headings: h1 Main title | h2 Linked heading | h3 What is it? | h2 Audio",
