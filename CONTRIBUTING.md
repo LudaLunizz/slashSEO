@@ -19,15 +19,10 @@ There is no CI (text and one standard-library script). Check by hand:
 
 ```sh
 python3 skill/seo/extract.py --selftest
-mkpdf skill/seo/report-template.html /tmp/check.pdf   # or: weasyprint skill/seo/report-template.html /tmp/check.pdf
+weasyprint skill/seo/report-template.html /tmp/check.pdf   # or chromium headless, or mkpdf (the maintainer's renderer)
 ```
 
 The template must render as dark A4 pages, and the `SKILL.md` front matter must keep `name` and `description`.
-
-## Conventions
-
-- **GitHub Actions are pinned to a full commit SHA** with the version in a
-  comment; Dependabot proposes updates.
 
 ## Issues and pull requests
 
