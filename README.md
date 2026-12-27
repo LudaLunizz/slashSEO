@@ -37,9 +37,9 @@ skill/seo/report-template.html  the report layout
 skill/seo/extract.py            summarises saved pages (python3 extract.py --selftest)
 ```
 
-## What's new in 0.1.4
+## What's new in 0.1.5
 
-`extract.py` reads a link's `aria-labelledby` and `aria-label` for its anchor text, the way screen readers name a link, so icon-only links no longer show as `(no text)`.
+Fixes from a code review. `extract.py` no longer stalls on pages full of unclosed tags, reads non-UTF-8 pages, leaves hidden headings out and shows duplicate title, description and robots tags. The skill treats URLs from the audited site as untrusted (curl fetches only http and https, with limits), checks AI search bots apart from AI training bots, and marks checks it could not do as `Not verified`.
 
 Older releases: [GitHub releases](https://github.com/LudaLunizz/slashSEO/releases).
 
