@@ -22,7 +22,7 @@ Only the latest release gets security fixes.
 
 ## What is in scope
 
-- The instructions in `skill/seo/SKILL.md`: what they tell the agent to fetch (only the audited site, plus a check that an outside link exists when a finding needs it, with page caps and robots.txt respected), run (`curl`, `extract.py` and a PDF renderer that are already there; nothing is installed) and write (only `./seo-audits/`).
+- The instructions in `skill/seo/SKILL.md`: what they tell the agent to fetch (only the audited site, plus a check that an outside link exists when a finding needs it, with page caps and robots.txt respected), run (`curl`, `extract.py`, a PDF renderer and, for pages that are empty without JavaScript, a headless Chromium or Chrome with its sandbox on; all already there, nothing is installed without asking) and write (only `./seo-audits/`). Only when you ask it to apply fixes does it also edit the site's source, on a branch or with a backup, and serve it on 127.0.0.1; it does not commit, push or deploy unless you ask.
 - `skill/seo/extract.py`: it parses pages from the audited site. A page that makes it crash, hang, read or write other files, or put terminal escape codes in its output is in scope.
 - The report template: anything in it that could run code or load remote content when opened or rendered.
 
