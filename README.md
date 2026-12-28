@@ -1,6 +1,6 @@
 # slashSEO
 
-A Claude Code skill (`/seo`) that audits a website on three axes and writes a dark A4 report as HTML and PDF:
+A Claude Code skill (`/seo`) that audits a website on three axes and writes a dark A4 report as HTML and PDF, with a ready-to-paste fix for every issue. Ask, and it applies the fixes to your source and serves them on localhost for you to review:
 
 - **SEO**: classic search (titles, descriptions, headings, canonical, alt text, structured data).
 - **GEO**: getting cited by AI search (who is behind the site, citable facts, entity schema, AI crawler access).
@@ -13,10 +13,11 @@ A Claude Code skill (`/seo`) that audits a website on three axes and writes a da
 ## How it differs from other audit skills
 
 - **Capped crawl.** Quick = start page + up to 6 pages, Full = up to 25. More only when you give a number (max 100). At most 4 fetches at once, robots.txt disallows respected.
-- **Reads the real HTML.** Pages are fetched with `curl` and summarised by `extract.py` (Python standard library), so the title, meta tags, canonical and JSON-LD are read as served, not from a web tool's summary.
+- **Reads the real HTML.** Pages are fetched with `curl` and summarised by `extract.py` (Python standard library), so the title, meta tags, canonical and JSON-LD are read as served, not from a web tool's summary. A page that is empty without JavaScript is also rendered in a Chromium or Chrome you already have, if there is one.
 - **No installs.** It never runs `npm install` or anything else on its own. The PDF comes from `mkpdf` (the author's renderer) if present, else an HTML-to-PDF tool you already have (weasyprint, chromium headless); with none, you get the HTML.
+- **Fixes, not just findings.** Every row in "Fix first" has a numbered block with the finished text or markup. Say "fix it" or "fix F1 F3" and it edits the site's source on a branch (or with a backup), checks the result, and gives you localhost links. It never commits, pushes or deploys on its own, and facts it cannot know are marked `[NEEDS: ...]` instead of made up.
 - **Narrow trigger.** It runs on `/seo` or an explicit audit request, not on every URL in a chat.
-- **Plain output.** Reports go to `./seo-audits/<domain>-<date>.html` and `.pdf`, with no branding. The fetched pages stay next to them in `<domain>-<date>-pages/`.
+- **Plain output.** Reports go to `./seo-audits/<domain>-<date>.html` and `.pdf`, with no branding. The fetched pages stay next to them in `<domain>-<date>-pages/`. A second audit on the same day gets `-2` in its names, so nothing is overwritten.
 
 ## Install
 
@@ -27,7 +28,7 @@ git clone https://github.com/LudaLunizz/slashSEO && cd slashSEO
 mkdir -p ~/.claude/skills && ln -s "$PWD/skill/seo" ~/.claude/skills/seo
 ```
 
-Then ask: `/seo example.com` or "do a quick SEO audit of example.com".
+Then ask: `/seo example.com` or "do a quick SEO audit of example.com". From the folder with the site's source, follow up with "fix it".
 
 ## Files
 
